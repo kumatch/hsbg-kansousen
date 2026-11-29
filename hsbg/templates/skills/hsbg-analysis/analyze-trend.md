@@ -23,7 +23,8 @@ Rules:
 2. **Respect sample size.** Anything with n < 5 is anecdote; say so explicitly and do not build a
    recommendation on it alone. Prefer patterns that show up in several tables at once.
 3. **Answer these questions, in order** (skip a question if the data cannot answer it and say why):
-   - Q1 Is the overall trend up or down? (recent games table: MMR before/after, placement sequence)
+   - Q1 Is the overall trend up or down? (recent games table: MMR before/after, placement sequence.
+     The rating is reset at a season start: compare MMR only within one season)
    - Q2 Which heroes are working and which are not? (heroes table; n and avg placement)
    - Q3 Is tier timing healthy? (median turn per tier; compare with the health curve: if HP collapses
      around the turn tier 4/5 is reached, leveling may be too greedy; if tiers come late and win rate
@@ -45,10 +46,11 @@ Rules:
      label>`, `Q9 <lens label>`, ...
 4. **Output format:**
    - `## Knowledge changes since last analysis` — only when my knowledge folder changed since the
-     previous trend file: new patches (version, time, what they changed in one line each, which side
-     of the period split each game is on) and corrections to earlier facts, each with the Standing
-     summary items it puts in doubt. Facts about the game come from that folder; never treat them as
-     findings from my games.
+     previous trend file: new patches (version, time, `区切り`, what they changed in one line each,
+     which side of the period split each game is on; a `バグ修正のみ` patch is one line and splits
+     nothing), a new season (its id and start, what it removed and added) and corrections to earlier
+     facts, each with the Standing summary items it puts in doubt. Facts about the game come from that
+     folder; never treat them as findings from my games.
    - `## Headline` — one paragraph: the single most important pattern, with numbers.
    - `## Findings` — one short section per question above (Q1–Q7 and the lens questions), each with
      cited numbers and a confidence label (high / medium / low, based on sample size).
@@ -78,6 +80,28 @@ Rules:
        them; the next file omits them.
      - One running list per active lens that keeps one (its `lens.md` names the list and its format),
        carried over and updated every time like the other two lists.
+     - `### Dormant (premise gone)` — only when it has items. An item of any list above whose premise
+       left the game (a minion type rotated out, a mechanic or card removed; the knowledge folder says
+       so) cannot be confirmed or contradicted, so it moves here instead of staying
+       `needs re-check` forever: one line each with the item, its list, the premise, the season and
+       patch it was measured under, and its last status and numbers. When the knowledge folder says
+       the premise is back, move it back to its list as `needs re-check (<version>)`. Items stay here
+       until then; they are not counted as dropped.
+
+     **Season start.** In the first trend analysis after a `シーズン開始` patch, the previous
+     Standing summary is the final state of the old season (that file stays as its record; name it
+     with the season id at the start of the new Standing summary). Build the new
+     Standing summary from it item by item, and say in one line per list what happened:
+     - items that rely only on things the season did not change (general habits such as tempo,
+       leveling, HP management, board size against the opponents) → carried over as
+       `needs re-check (<new season id>)`, decided by the new season's games alone;
+     - items whose premise left the game → `### Dormant (premise gone)`;
+     - items about something that still exists but changed → `needs re-check (<new season id>)`.
+     Notes in the Standing summary that describe only the old season (its periods, MMR numbers,
+     mechanics) shrink to one line pointing at the old file. If `profile.md` names an MMR range, say
+     that the rating was reset and ask whether to change it (`hsbg-setup`), and do not filter by it
+     until the player answers.
+     Lens questions and tables that rely on a removed mechanic go to `## Proposed lens changes`.
    - `## What to log or watch next` — if a question could not be answered, what would answer it.
    - `## Proposed lens changes` — lens tables change only when the player agrees. Propose adding a
      row for a finding that became `confirmed` in a lens's list but has no row yet, removing a

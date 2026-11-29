@@ -27,8 +27,10 @@ from a clone of hsbg, `uv run --project <clone> hsbg ...` also works.
 Facts about the game itself (rule assumptions, the current season's systems and minion pool, every
 patch / hotfix with its time) live in the player's own knowledge folder `<knowledge>` (none set =
 unavailable). `hsbg init` creates it as `knowledge/` inside the workspace; it may also be a separate
-folder. Typical layout: `basics/` (glossary, assumptions), `season/current.md`, `season/pool/`,
-`patches/YYYY-MM-DD_<version>.md`, `CHANGELOG.md`. It is updated on its own schedule, so every
+folder. Typical layout: `basics/` (glossary, assumptions), `season/current.md` (the season now),
+`season/seasons.md` (the season table), `season/archive/<season id>.md` (the frozen state of a
+finished season), `season/pool/`, `patches/YYYY-MM-DD_<version>.md` (each with `適用日時`,
+`シーズン` and `区切り`), `CHANGELOG.md`. It is updated on its own schedule, so every
 analysis records which state of it it read and the next trend analysis checks what changed since
 then. The state is followed from the change record, and also from git only when the player keeps
 the folder in git (their own choice):
@@ -52,6 +54,17 @@ Record it as the second line of the saved file:
 - Older files may say `Knowledge: knowledge@untracked`: the state it read is unknown.
 - Use it for card facts (tier, stats, text, what a patch changed) instead of guessing, and cite the
   file. It contains no conclusions from the player's games; those stay in the analyses.
+- **Seasons.** A new season replaces mechanics, minions and heroes and resets the rating, so a
+  game's season decides which facts apply. Find it from the game's `started_at` and the start times
+  in `season/seasons.md` (or, without that file, the newest `patches/` file with `区切り: シーズン開始`
+  or `種類: シーズン開始` before the game). For a game of the current season use `season/current.md`;
+  for a game of a finished season use `season/archive/<id>.md` and that season's `patches/`, never
+  `current.md`. If the archive is missing, say that the season's facts are not available instead of
+  using the current ones. A fact recorded for another season is never evidence for this one.
+- **How strongly a patch separates games** is its `区切り`: `シーズン開始` (do not compare the games
+  before and after it), `調整` (split the period at it and re-check what it touched), `バグ修正のみ`
+  (no split; mention it in one line). A patch file without `区切り` (an older folder) counts as `調整`.
+  Bans change outside patches (`season/current.md`); mention a ban that touches a finding.
 - **Card facts go stale with every patch; judge their validity here, not in the knowledge folder.**
   Facts there carry `確認: <build> / <patch>` (and a generated pool snapshot, if there is one, its
   `meta.build_base` / `meta.patch` / `meta.warnings`). Before using a fact for a game, compare the
@@ -63,7 +76,8 @@ Record it as the second line of the saved file:
   its patch show, mention it and suggest updating the knowledge folder. Buffed stats on the board
   differ from base stats by design; compare tiers, not stats.
 - If the folder is missing, write `Knowledge: unavailable`, say so once in the reply, and continue.
-- Never write to the knowledge folder from an analysis. If a fact there looks wrong, tell the user.
+- Never write to the knowledge folder from an analysis. If a fact there looks wrong or a patch is
+  missing, tell the user (recording it is the `hsbg-knowledge` skill).
 
 ## One game
 
@@ -75,9 +89,11 @@ Record it as the second line of the saved file:
    "What to try next time" items. Skip if none exist. Also read the newest `trend-*.md`: its Standing
    summary, including the running lists the active lenses keep there (each lens's `lens.md` names
    its list and says how a game analysis uses it).
-   From the knowledge folder, read the newest `patches/` file whose time is before the game's
-   `started_at` and the ones after it, so you know which patch the game was played under; mention it
-   when that patch is newer than the newest trend file's period.
+   From the knowledge folder, find the game's season and read the newest `patches/` file whose time
+   is before the game's `started_at` and the ones after it, so you know which patch the game was
+   played under; mention it when that patch is newer than the newest trend file's period. When the
+   game is in a newer season than the newest trend file, its Standing summary was measured in the old
+   season: use only the items that do not rely on what the season changed, and say so.
 4. Apply `analyze-game.md` (next to this file; the part after `---`) to the summary, then each active
    lens's "game analysis" check. Include `## Follow-up on previous advice` when step 3 found items.
 5. **Save the analysis** to `<analysis>\<YYYYMMDD-HHMMSS>_<gameId first 8>_game.md`, where the
@@ -96,7 +112,8 @@ Record it as the second line of the saved file:
    need to point at the file; find it yourself. If the user names an older file, read that one too, but
    still carry the newest Standing summary forward.
 4. If the user gave no range, use the games started after the period in that newest trend file's
-   header (`--since <date>`); otherwise `--last N` / `--since` as asked.
+   header (`--since <date>`); otherwise `--last N` / `--since` as asked. A range the user asks for
+   that crosses a season start is split at it (step 5); `--last N` counts back across it, so check.
 5. **Knowledge changes.** Find what changed in `<knowledge>` since the previous trend file, from its
    `Knowledge:` line:
    - a hash, and the folder is under git: `git -C <knowledge> log --oneline <hash>..HEAD -- .` and
@@ -108,11 +125,17 @@ Record it as the second line of the saved file:
      LastWriteTime -gt <time>`) and mention any that no line explains;
    - `changelog none`, `untracked` or no line: treat every `patches/` file dated after its period as
      new, and every CHANGELOG line after its time.
-   Read the changed files. Then:
-   - a new patch inside or before the period → split the period at its time (run `hsbg stats` once
+   Read the changed files. Then, by each new patch's `区切り`:
+   - `シーズン開始` after the previous trend file's period → this analysis is about the new season.
+     The main tables are `hsbg stats --since <its 適用日時>` (only the new season's games). Games of
+     the old season after the previous file's period get one short run of their own (`--until`) and
+     a few lines as the end of that season; never compare them with the new season. Build the
+     Standing summary as "Season start" in `analyze-trend.md` says;
+   - `調整` inside or before the period → split the period at its time (run `hsbg stats` once
      per side with `--since` / `--until`) and compare the post-patch numbers with the post-patch side
      only; mark the Standing summary items that the patch touches (cards it changed, key cards, the
      mechanics they rely on) `needs re-check (<version>)`;
+   - `バグ修正のみ` → no split; one line in the knowledge changes section;
    - a `fix:` line or commit, or another change to an existing file → say what changed and which earlier
      conclusions relied on it.
 6. Apply `analyze-trend.md` (next to this file) to the tables, then each active lens's questions. The
