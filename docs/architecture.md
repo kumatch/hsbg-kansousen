@@ -17,7 +17,7 @@
        └──────┬───────┘
               ▼
    Claude Code のスキル（ワークスペースの .claude/skills/）
-   hsbg-analysis / hsbg-lens / hsbg-setup
+   hsbg-analysis / hsbg-lens / hsbg-setup / hsbg-knowledge
    ── profile.md と各レンズの lens.md に従って分析し、analysis/ に保存
 ```
 
@@ -85,6 +85,7 @@ Claude Code のスキルは hsbg に含め、`hsbg init` / `hsbg skills update` 
 |---|---|
 | `hsbg-analysis` | 1 ゲーム / 傾向の分析と保存。`analyze-game.md`（観点 a〜d + 各レンズのゲーム用チェック）、`analyze-trend.md`（Q1〜Q7 + 各レンズの問い、Standing summary、`## Proposed lens changes`）、`log-caveats.md`（ログの版ごとの注意）を同じフォルダに持つ。知識庫は読んだ時点（`CHANGELOG.md` の最後の行の日時。利用者が git で管理していればコミット）を記録し、次の傾向分析でそこからの変更を見る |
 | `hsbg-lens` | レンズを利用者と相談して作る・直す・引退させる |
+| `hsbg-knowledge` | 知識庫を更新する（パッチの記録、シーズンの切り替え、事前の発表、誤りの修正）。分析が頼る約束（パッチの適用日時・シーズン・区切り、`season/seasons.md`、`season/archive/`、`CHANGELOG.md`）を守る。手順をスキルに置くのは、知識庫の `CLAUDE.md` は `hsbg init` で一度写すだけで、既存のワークスペースに届かないため |
 | `hsbg-setup` | 初回の設定確認と、目標の聞き取り → `profile.md` |
 
 ## 6. パッケージの構成

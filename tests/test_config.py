@@ -162,6 +162,8 @@ def test_init_creates_the_workspace_with_its_own_knowledge_folder(
         "CHANGELOG.md",
         "patches/_template.md",
         "season/README.md",
+        "season/seasons.md",
+        "season/archive/README.md",
     ]:
         assert f"knowledge/{name}" in created
     assert "gitignore" not in created  # stored under another name in the package only
@@ -264,7 +266,12 @@ def test_cli_config_and_init(clean_env: Path) -> None:
 def test_init_installs_the_skills_and_update_refreshes_them(tmp_path: Path) -> None:
     ws = tmp_path / "ws"
     created = _rel(ws, config.init_workspace(ws, knowledge=False))
-    for name in ("hsbg-analysis/SKILL.md", "hsbg-analysis/analyze-game.md", "hsbg-lens/SKILL.md"):
+    for name in (
+        "hsbg-analysis/SKILL.md",
+        "hsbg-analysis/analyze-game.md",
+        "hsbg-lens/SKILL.md",
+        "hsbg-knowledge/SKILL.md",
+    ):
         assert created[f".claude/skills/{name}"] is True
     skill = ws / ".claude" / "skills" / "hsbg-analysis" / "SKILL.md"
     skill.write_text("edited\n", encoding="utf-8")

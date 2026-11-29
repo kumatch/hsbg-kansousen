@@ -10,8 +10,11 @@
 |---|---|
 | `patch` | パッチ・ホットフィックスを記録した（`patches/` に足し、`season/current.md` を更新した） |
 | `fix` | 既存の記述の誤りを直した（何を直したかを書く。分析はこれを見て過去の結論を見直す） |
-| `season` / `basics` / `docs` | それ以外の追加や更新 |
+| `season` / `basics` / `docs` | それ以外の追加や更新（終わったシーズンの凍結は `season`） |
 
-例: `- 2026-11-12 21:40 JST patch: 37.2 を記録（patches/2026-11-12_37.2.md, season/current.md）`
+例:
+
+- `- 2026-11-12 21:40 JST patch: 37.2 を記録（patches/2026-11-12_37.2.md, season/current.md）`
+- `- 2026-12-02 03:10 JST season: S14 を凍結（season/archive/S14.md）`
 
 ## 記録

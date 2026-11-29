@@ -9,7 +9,8 @@ is about this player only; nothing is shared with other players.
   `hsbg-lens` skill, only after the player agrees.
 - `analysis/` — saved analyses (the `hsbg-analysis` skill writes them). Do not rewrite old files.
 - `knowledge/` — the player's own facts about the game (its own `CLAUDE.md` has the rules for editing
-  it). Analyses only read it.
+  it). Analyses only read it; patches, a new season and corrections are recorded with the
+  `hsbg-knowledge` skill.
 - `hsbg.toml` — folders and language; `hsbg config` shows what is in effect.
 - `.claude/skills/hsbg-*` — copied from hsbg (`hsbg skills update` refreshes them; local edits there
   are overwritten). The player's own instructions go in `profile.md` or a lens, not in those skills.

@@ -82,8 +82,8 @@ ask which one to start with (or anything else). Do not start any of them without
    against it instead of guessing, and recent seasons are often beyond what Claude knows; facts not
    in it are marked unchecked. The easiest start: paste the current patch notes (or show the season's
    mechanics from the game) and ask to record them (「パッチノートを貼るので knowledge に記録して」);
-   you write `patches/` or `season/current.md` following `knowledge/CLAUDE.md` and add a
-   `CHANGELOG.md` line. It grows a little with each patch.
+   you record them with the `hsbg-knowledge` skill (`patches/`, `season/current.md`, a
+   `CHANGELOG.md` line). It grows a little with each patch.
 4. **The dashboard** — charts of their games in the browser (overview, heroes, tribes, play trends,
    opponents, each game; the マイ分析 page shows their lenses), local only (127.0.0.1). In the Claude
    desktop app: offer to open it now in the Browser pane (「ダッシュボードを開いて」), and say they can

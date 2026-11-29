@@ -30,7 +30,7 @@ hsbg/
 └── templates/
     ├── workspace/（hsbg init: hsbg.toml, CLAUDE.md, README, lenses/README, knowledge/ の雛形と tools/pool.py）
     ├── lens/（hsbg lens new）
-    └── skills/（Claude Code スキル hsbg-analysis（+ analyze-game / analyze-trend / log-caveats）・hsbg-lens・hsbg-setup。
+    └── skills/（Claude Code スキル hsbg-analysis（+ analyze-game / analyze-trend / log-caveats）・hsbg-lens・hsbg-setup・hsbg-knowledge。
                  hsbg init / hsbg skills update がワークスペースの .claude/skills/ に複製する）
 tests/（fixtures/ は scripts/anonymize_log.py で匿名化したログと小さな CardDefs）
 scripts/（start-dashboard.ps1, anonymize_log.py, check_private.py）
