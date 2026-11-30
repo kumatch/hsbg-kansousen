@@ -66,6 +66,9 @@ scripts/（start-dashboard.ps1, anonymize_log.py, check_private.py）
   （手順は hsbg-kifu の `CLAUDE.md`「ログの形を変えたとき」。hsbg-kifu 側の `scripts/check_cli_sync.py` がコピーの食い違いを見つけ、
   この CI の `schema` ジョブも hsbg-kifu の main と違えば失敗する）。そのとき `hsbg/loader.py` の `KNOWN_SCHEMA_VERSION` も上げる。
   正本は 2026-11-21 にプラグインから hsbg-kifu へ移した（プラグインは HDT のプラグイン廃止で保守を止める）
+- 知識庫の雛形の形（分析が頼るファイルや項目）を変えたら、`hsbg-knowledge` の「Bring a folder from an older hsbg up to date」に、
+  古い形を見分ける条件と合わせる手順を足す（`hsbg init .` は既存のファイルを変えない）。利用者は版を飛ばして更新するので、
+  リリースノートの頼みごとに頼らず、パッチの記録やシーズンの切り替えのときにスキルが自分で気づいて合わせるようにする
 - リリース（`docs/release.md`）: ログの版が変わったときは、hsbg-kifu より先にこちらをリリースする
 
 ## やらないこと

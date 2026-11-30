@@ -63,7 +63,7 @@
 3. 2 の読み直しをしてから、次で入れる（タグの zip を uv が GitHub から取得する。Python は 3.12 を使う）:
 
    ```powershell
-   uv tool install https://github.com/kumatch/hsbg-kansousen/archive/refs/tags/v0.7.0.zip --python 3.12 --with pytest
+   uv tool install https://github.com/kumatch/hsbg-kansousen/archive/refs/tags/v0.8.0.zip --python 3.12 --with pytest
    ```
 
 4. `uv tool update-shell`（次にアプリを開いたときから `hsbg` が見つかるように、PATH に `%USERPROFILE%\.local\bin` を足す）
@@ -101,4 +101,5 @@
 3. `uv tool install --force https://github.com/kumatch/hsbg-kansousen/archive/refs/tags/v<最新の版>.zip --python 3.12 --with pytest`
    （`uv tool upgrade` は、zip で入れたものには効かない）
 4. ワークスペースで `hsbg skills update`（スキルを新しくする）と `hsbg init .`（新しい版で増えたファイルだけを足す）
-5. 記録アプリ hsbg-kifu の版との対応は README の「記録アプリと hsbg の版」
+5. 飛ばした版も含めて、新しい版までのリリースノートに「更新した後に」の頼みごとがあれば、利用者に伝える（例: 0.8.0 の「knowledge を新しい形に合わせて」）
+6. 記録アプリ hsbg-kifu の版との対応は README の「記録アプリと hsbg の版」

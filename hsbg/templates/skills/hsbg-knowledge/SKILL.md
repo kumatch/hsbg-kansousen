@@ -1,6 +1,6 @@
 ---
 name: hsbg-knowledge
-description: Keep the player's knowledge folder (facts about Hearthstone Battlegrounds itself — rules, the current season, every patch) up to date with the player — record a patch or hotfix, switch to a new season (freeze the old season's state, then rewrite the current one), note an announced but not yet released change, fix a wrong fact, refresh the minion pool snapshot. Use when the player brings patch notes ("パッチが来た", "これを knowledge に記録して"), says a new season started, pastes an announcement, or says a recorded fact is wrong.
+description: Keep the player's knowledge folder (facts about Hearthstone Battlegrounds itself — rules, the current season, every patch) up to date with the player — record a patch or hotfix, switch to a new season (freeze the old season's state, then rewrite the current one), note an announced but not yet released change, fix a wrong fact, refresh the minion pool snapshot, bring a folder made by an older hsbg up to date. Use when the player brings patch notes ("パッチが来た", "これを knowledge に記録して"), says a new season started, pastes an announcement, says a recorded fact is wrong, or asks to bring the knowledge folder up to date after updating hsbg ("knowledge を新しい形に合わせて").
 ---
 
 # HSBG knowledge
@@ -12,7 +12,8 @@ Run `hsbg config` from the workspace: `knowledge_dir` is the folder this skill c
 If none is set, offer `hsbg init --knowledge .`. Read `<knowledge>\CLAUDE.md` (the player's rules
 for writing it: boundaries, sources, notation) and `<knowledge>\README.md` first, and follow them
 over this skill where they differ. If a file this skill names is missing (a folder made by an older
-hsbg), `hsbg init .` adds it without touching the others.
+hsbg), `hsbg init .` adds it without touching the others; a folder without the season table or the
+patch fields below is brought up to date first ("Bring a folder from an older hsbg up to date").
 
 ## What the analyses rely on
 
@@ -55,7 +56,42 @@ card data (`CardDefs`, through `tools/pool.py`), then other web pages (URL and d
 data and the notes disagree, the notes win and the difference is written down. Do not write current
 season facts from your own training knowledge: recent seasons are usually beyond it.
 
+## Bring a folder from an older hsbg up to date
+
+Folders made before hsbg 0.8.0 have no season table, and their patch files have no `シーズン` /
+`区切り`. The analyses still work (a patch without `区切り` counts as `調整`), but then every
+bug-fix-only patch splits the period, and a season switch has no row for the old season. This step
+describes only the season the folder already holds, so it needs no new notes and can be done at any
+time. Do it when the player asks ("knowledge を新しい形に合わせて"), and also at the start of
+"Record a patch" or "Switch to a new season" when `season/seasons.md` has no row for the season in
+`season/current.md` or a patch file lacks `区切り`: say that you are doing this first, then go on.
+
+1. If `season/seasons.md` or `season/archive/` is missing, run `hsbg init .` from the workspace (it
+   only adds missing files).
+2. **Season table.** Add the row for the season `season/current.md` describes: its id (the official
+   season number, e.g. `S14`; ask the player when the folder does not say), name, start time and
+   patch (from the header of `current.md`, or the patch file with `種類: シーズン開始`), an empty
+   `終了`, the main mechanics from `current.md`, and `current.md` as its record. Write the id into the
+   `シーズン` line of `current.md`. Do not add rows for earlier seasons from memory; write a note
+   below the table that the folder has no record of them.
+3. **Patch files.** For each file in `patches/` (not `_template.md`), choose `シーズン` and `区切り`
+   from the file's own contents (its change rows and sources), not from memory: the season-start
+   patch → `シーズン開始`; numbers, tiers, minions in or out, or a mechanic changed → `調整`; only
+   fixes → `バグ修正のみ`; when in doubt, `調整`. A file from before the season's start whose season
+   the folder does not show gets `シーズン: 要確認`. Show the player the list (file, `区切り`, a
+   one-line reason) and write after they agree. Add the two lines after `種類`, and change nothing
+   else in those files. Add the same two lines to `patches/_template.md` (`hsbg init .` keeps the
+   folder's old template), so that new patch files get them.
+4. Add the `区切り` column to the table in `patches/README.md`. The explanations in the folder's own
+   `README.md`, `CLAUDE.md` and `patches/README.md` belong to the player: offer to add the rules
+   from "What the analyses rely on", and edit them only if the player agrees.
+5. `CHANGELOG.md`, one line:
+   `season: 年表に <id> の行を作り、既存のパッチ <n> 件に「シーズン」と「区切り」を付けた（<counts>）（<files>）`.
+
 ## Record a patch or hotfix
+
+First, if `season/seasons.md` has no row for the current season or a patch file lacks `区切り`, do
+"Bring a folder from an older hsbg up to date" and say so.
 
 1. Read the notes. Find the time it went live in the player's time zone, to the minute if the notes
    or the player can tell; otherwise the date plus `要確認`. If the notes start a new season (a new
@@ -83,6 +119,9 @@ season facts from your own training knowledge: recent seasons are usually beyond
 Do this when the season-start patch goes live, not before: the old season can still get hotfixes
 until then, and its end time is the new patch's `適用日時`. Steps, in this order:
 
+0. **Bring the folder up to date** if it is not yet (the check at the top of "Record a patch"),
+   while `season/current.md` still describes the old season: the old season needs its row in the
+   season table before it can be closed.
 1. **Record the start patch** as in "Record a patch" steps 1–2, with `種類: シーズン開始`,
    `区切り: シーズン開始` and the new season id. Do not touch `season/current.md` yet.
 2. **Freeze the old season.** Copy `season/current.md` as it is to

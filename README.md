@@ -82,6 +82,7 @@ hsbg の更新は、どちらの場合も「hsbg を更新して」と頼みま�
 
 | hsbg | すべての項目を読めるログ | 対応する記録アプリ |
 |---|---|---|
+| [0.8.0](https://github.com/kumatch/hsbg-kansousen/releases/tag/v0.8.0) | schema 1.12.0 まで | hsbg-kifu [0.5.0](https://github.com/kumatch/hsbg-kifu/releases/tag/v0.5.0) まで（ログの読み込みは 0.7.0 と同じ。シーズンの切り替えに備えた知識庫とスキル hsbg-knowledge） |
 | [0.7.0](https://github.com/kumatch/hsbg-kansousen/releases/tag/v0.7.0) | schema 1.12.0 まで | hsbg-kifu [0.5.0](https://github.com/kumatch/hsbg-kifu/releases/tag/v0.5.0) まで（持っているヒーローパワー、時渡り） |
 | [0.6.0](https://github.com/kumatch/hsbg-kansousen/releases/tag/v0.6.0) | schema 1.11.0 まで | hsbg-kifu [0.4.0](https://github.com/kumatch/hsbg-kifu/releases/tag/v0.4.0) まで（ログの読み込みは 0.5.0 と同じ。Claude デスクトップアプリから始められるように） |
 | [0.5.0](https://github.com/kumatch/hsbg-kansousen/releases/tag/v0.5.0) | schema 1.11.0 まで | hsbg-kifu [0.3.0](https://github.com/kumatch/hsbg-kifu/releases/tag/v0.3.0) まで（すべての選択肢と候補） |
@@ -165,6 +166,10 @@ BG はシーズンの開始やパッチ・ホットフィックスで数値や�
 AI は開始パッチを記録し、それまでの `season\current.md` を `season\archive\<シーズン>.md` に写して残してから、新しいシーズンの内容で書き直し、
 年表 `season\seasons.md` を更新します。前のシーズンのゲームを後で分析するときは、残した方が使われます。
 開始前に出る発表記事は「新シーズンの発表が出た。knowledge にメモして」と頼むと、適用されるまで `season\upcoming.md` に分けておきます。
+
+**0.7.0 以前から使っている知識庫**には、年表とパッチの「シーズン」「区切り」がありません。hsbg を更新したら「knowledge を新しい形に合わせて」と頼みます
+（今のシーズンの年表の行を作り、記録済みのパッチに区切りを付けます。区切りは一覧で確かめてから書きます）。
+新しい情報は要らないので、いつ頼んでもかまいません。頼まずにいても、次にパッチを記録するときやシーズンを切り替えるときに、AI が先に済ませます。
 
 記述の誤りに気づいたら「knowledge の 37.0 の適用日時が間違っていた。正しくは〜」と頼みます（直したことが `fix:` として記録され、次の分析が過去の結論を見直します）。
 知識庫はあなた専用で、他の人と共有しません。記録の手順は `hsbg-knowledge` スキル、規約は `knowledge\CLAUDE.md`。

@@ -64,7 +64,9 @@ Record it as the second line of the saved file:
 - **How strongly a patch separates games** is its `区切り`: `シーズン開始` (do not compare the games
   before and after it), `調整` (split the period at it and re-check what it touched), `バグ修正のみ`
   (no split; mention it in one line). A patch file without `区切り` (an older folder) counts as `調整`.
-  Bans change outside patches (`season/current.md`); mention a ban that touches a finding.
+  When the folder has no season table or its patch files have no `区切り`, say in one line at the
+  end of the analysis that the `hsbg-knowledge` skill can bring it up to date
+  ("knowledge を新しい形に合わせて"), so that bug-fix-only patches stop splitting the period. Bans change outside patches (`season/current.md`); mention a ban that touches a finding.
 - **Card facts go stale with every patch; judge their validity here, not in the knowledge folder.**
   Facts there carry `確認: <build> / <patch>` (and a generated pool snapshot, if there is one, its
   `meta.build_base` / `meta.patch` / `meta.warnings`). Before using a fact for a game, compare the
