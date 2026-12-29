@@ -85,7 +85,7 @@ Claude Code のスキルは hsbg に含め、`hsbg init` / `hsbg skills update` 
 |---|---|
 | `hsbg-analysis` | 1 ゲーム / 傾向の分析と保存。`analyze-game.md`（観点 a〜d + 各レンズのゲーム用チェック）、`analyze-trend.md`（Q1〜Q7 + 各レンズの問い、Standing summary、`## Proposed lens changes`）、`log-caveats.md`（ログの版ごとの注意）を同じフォルダに持つ。知識庫は読んだ時点（`CHANGELOG.md` の最後の行の日時。利用者が git で管理していればコミット）を記録し、次の傾向分析でそこからの変更を見る。ゲームのシーズン（`season/seasons.md`）で使う事実を選び（終わったシーズンは `season/archive/`）、パッチの区切り（シーズン開始 / 調整 / バグ修正のみ）で期間の分け方を決める。シーズン開始では Standing summary を項目ごとに仕分け、前提が無くなった項目は保留の一覧（Dormant）に移す |
 | `hsbg-lens` | レンズを利用者と相談して作る・直す・引退させる |
-| `hsbg-knowledge` | 知識庫を更新する（パッチの記録、シーズンの切り替え、事前の発表、誤りの修正）。分析が頼る約束（パッチの適用日時・シーズン・区切り、`season/seasons.md`、`season/archive/`、`CHANGELOG.md`）を守る。手順をスキルに置くのは、知識庫の `CLAUDE.md` は `hsbg init` で一度写すだけで、既存のワークスペースに届かないため |
+| `hsbg-knowledge` | 知識庫を更新する（シーズンの期間だけの登録、パッチの記録、シーズンの切り替え、事前の発表、誤りの修正）。分析が頼る約束（パッチの適用日時・シーズン・区切り、`season/seasons.md`、`season/archive/`、`CHANGELOG.md`）を守る。手順をスキルに置くのは、知識庫の `CLAUDE.md` は `hsbg init` で一度写すだけで、既存のワークスペースに届かないため |
 | `hsbg-setup` | 初回の設定確認と、目標の聞き取り → `profile.md` |
 
 ## 6. パッケージの構成
@@ -99,6 +99,7 @@ hsbg/
 ├── metrics.py     # 順位分布、ヒーロー別成績、ティア到達、戦闘勝率、HP 推移、種族、神祇、序盤の特徴量 など
 ├── charts.py      # plotly の図（表示層はここだけを呼ぶ）
 ├── markdown.py    # hsbg stats の Markdown
+├── seasons.py     # 知識庫の年表 season/seasons.md からシーズンの期間
 ├── summarize.py   # 1 ゲームの Markdown 要約
 ├── report.py      # 静的 HTML レポート
 ├── cache.py       # 正規化テーブルの parquet キャッシュ（ログが多いとき）

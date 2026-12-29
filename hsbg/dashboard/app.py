@@ -3,14 +3,14 @@
 from __future__ import annotations
 
 import os
-from datetime import date
+from datetime import date, datetime
 from pathlib import Path
 
 import streamlit as st
 
-from hsbg import cards, config, loader
+from hsbg import cards, config, loader, seasons
 from hsbg.dashboard import data
-from hsbg.dashboard.filters import PRESETS, FilterState
+from hsbg.dashboard.filters import PRESETS, FilterState, period_text
 from hsbg.dashboard.views import (
     game_detail,
     games,
@@ -27,29 +27,83 @@ PRESET_LABELS = {
     "Last 7 days": "直近 7 日",
     "Last 30 days": "直近 30 日",
     "All time": "全期間",
-    "Custom": "日付を指定",
+    "Custom": "日付の範囲を指定",
 }
+# values of the season select besides season ids ("current" moves on when a new season starts)
+ALL_SEASONS, CURRENT_SEASON = "all", "current"
+# requests for Claude Code (the hsbg-knowledge skill); hsbg itself has no season dates
+REGISTER_SEASON = "今の BG のシーズンを knowledge の年表（season/seasons.md）に登録して"
+SWITCH_SEASON = "BG の新しいシーズンが始まった。knowledge を切り替えて"
 
 
 def _root() -> Path:
     return Path(os.environ.get("HSBG_LOGS") or loader.default_log_dir())
 
 
-def _sidebar(root: Path, hero_options: dict[str, str]) -> FilterState:
+def _season_select(table: list[seasons.Season]) -> seasons.Season | None:
+    now = datetime.now().astimezone()
+    started = [s for s in reversed(table) if s.start <= now]
+    if not started:
+        with st.expander("シーズンで絞るには"):
+            st.caption(
+                "知識庫の年表にシーズンの開始日時を登録すると、ここで選べるようになります。"
+                "ワークスペースで Claude Code を開いて、次のように頼んでください。"
+            )
+            st.code(REGISTER_SEASON, language=None, wrap_lines=True)
+        return None
+    choices: dict[str, seasons.Season | None] = {ALL_SEASONS: None}
+    labels = {ALL_SEASONS: "すべてのシーズン"}
+    current = seasons.current(table, now)
+    if current:
+        choices[CURRENT_SEASON] = current
+        labels[CURRENT_SEASON] = f"今シーズン（{current.label}）"
+    for s in started:
+        if s != current:
+            choices[s.id] = s
+            labels[s.id] = s.label
+    if st.session_state.get("f_season") not in choices:  # the table was edited meanwhile
+        st.session_state.pop("f_season", None)
+    picked = st.selectbox(
+        "シーズン",
+        list(choices),
+        format_func=lambda k: labels.get(k, k),
+        key="f_season",
+        help="知識庫の年表（season/seasons.md）から読みます。新しいシーズンが始まったら、"
+        f"ワークスペースの Claude Code に「{SWITCH_SEASON}」と頼んでください。",
+    )
+    if current is None:
+        with st.expander("今のシーズンが年表にありません"):
+            st.caption("ワークスペースで Claude Code を開いて、次のように頼んでください。")
+            st.code(SWITCH_SEASON, language=None, wrap_lines=True)
+    return choices[picked]
+
+
+def _sidebar(hero_options: dict[str, str], season_table: list[seasons.Season]) -> FilterState:
     with st.sidebar:
         st.markdown("### フィルタ")
+        season = _season_select(season_table)
         preset = st.selectbox(
             "期間",
             PRESETS,
             index=PRESETS.index("All time"),
             format_func=lambda p: PRESET_LABELS.get(p, p),
             key="f_preset",
+            help="シーズンを選んでいるときは、その中をさらに絞ります。"
+            "終わったシーズンの「直近 N 日」は、シーズン最後の N 日です。",
         )
         custom_from = custom_to = None
         if preset == "Custom":
+            today = date.today()
+            first, last = today.replace(day=1), today
+            if season:
+                first, last = season.start.date(), min(season.last_day or today, today)
+            # one pair of inputs per season, so that each starts from the season's own period
+            suffix = f"_{season.id}" if season else ""
             c1, c2 = st.columns(2)
-            custom_from = c1.date_input("開始日", value=date.today().replace(day=1), key="f_from")
-            custom_to = c2.date_input("終了日", value=date.today(), key="f_to")
+            custom_from = c1.date_input("開始日", value=first, key=f"f_from{suffix}")
+            custom_to = c2.date_input("終了日", value=last, key=f"f_to{suffix}")
+            if custom_from and custom_to and custom_from > custom_to:
+                st.warning("開始日が終了日より後です。")
         heroes = st.multiselect(
             "ヒーロー",
             options=list(hero_options),
@@ -64,7 +118,7 @@ def _sidebar(root: Path, hero_options: dict[str, str]) -> FilterState:
             data.load_game.clear()
             st.rerun()
         # st.caption(f"フォルダ: {root}")
-    return FilterState(preset, custom_from, custom_to, tuple(heroes), include_incomplete)
+    return FilterState(preset, custom_from, custom_to, tuple(heroes), include_incomplete, season)
 
 
 def main() -> None:
@@ -81,11 +135,15 @@ def main() -> None:
         .sort_values()
         .to_dict()
     )
-    state = _sidebar(root, hero_options)
+    season_table, season_warnings = seasons.load(config.load().knowledge_dir)
+    state = _sidebar(hero_options, season_table)
     ctx = data.load_context(root, state)
     st.session_state["ctx"] = ctx
 
     with st.sidebar:
+        period = period_text(state)
+        if period:
+            st.caption(period)
         st.caption(
             f"{len(ctx.filtered.games)} / {len(ctx.tables.games)} ゲームを表示"
             + ("（parquet キャッシュ）" if ctx.from_cache else "")
@@ -93,6 +151,10 @@ def main() -> None:
         if ctx.warnings:
             with st.expander(f"読めなかったログ: {len(ctx.warnings)} 件"):
                 for w in ctx.warnings:
+                    st.caption(w)
+        if season_warnings:
+            with st.expander(f"読めなかったシーズンの行: {len(season_warnings)} 件"):
+                for w in season_warnings:
                     st.caption(w)
         names = cards.default()
         if not names.available:

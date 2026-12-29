@@ -38,12 +38,17 @@ Do not change anything outside this workspace folder.
    lines what it is for (facts about the game: rules, season, patches; they grow it by pasting patch
    notes) and that it is theirs alone. If `knowledge/CHANGELOG.md` is missing (a workspace made by an
    older hsbg), `hsbg init .` adds it.
-2. History needs no setup: analyses are kept as files in `analysis/`, and every change to the
+2. The current season. If `season/seasons.md` has no season row, offer to register the current one
+   now, with the "Register a season" steps of the `hsbg-knowledge` skill (one row: id, name, start).
+   Say what it gives: the dashboard can be limited to a season, and analyses do not mix seasons
+   (the rating resets and the minions change). They can skip it and ask later
+   (「今のシーズンを knowledge に登録して」).
+3. History needs no setup: analyses are kept as files in `analysis/`, and every change to the
    knowledge folder is written to `knowledge/CHANGELOG.md`, which analyses read. Do not bring up git
    (installing it, `git init`, remotes): whether to use it is entirely the player's choice. If the
    folder already is a repository (their choice): do not create remotes or push; commit only when
    they ask.
-3. Claude access: `.claude/settings.json` (from `hsbg init`; `hsbg init .` adds it if missing)
+4. Claude access: `.claude/settings.json` (from `hsbg init`; `hsbg init .` adds it if missing)
    lets hsbg's read-only commands run without asking; other commands still ask. If the logs or the
    knowledge folder are outside this workspace (the logs usually are), offer to add their absolute
    paths (from `hsbg config`) to `permissions.additionalDirectories` in
@@ -77,7 +82,8 @@ ask which one to start with (or anything else). Do not start any of them without
 2. **Analyse their games** (`hsbg-analysis`) — use the count from `hsbg validate`: with fewer than
    about 10 games, the latest game (「さっきのゲームを分析して」); with more, also a trend over recent
    games (「直近 30 ゲームの傾向を見て」).
-3. **Start the knowledge folder (recommended)** — it is empty now, and that is normal. Say why it
+3. **Start the knowledge folder (recommended)** — it is empty now (at most the season's row), and
+   that is normal. If the season was not registered above, say so here with the request for it. Say why it
    matters: analyses check card tiers, numbers, patch changes and the current season's mechanics
    against it instead of guessing, and recent seasons are often beyond what Claude knows; facts not
    in it are marked unchecked. The easiest start: paste the current patch notes (or show the season's

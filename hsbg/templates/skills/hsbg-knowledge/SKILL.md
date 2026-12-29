@@ -1,6 +1,6 @@
 ---
 name: hsbg-knowledge
-description: Keep the player's knowledge folder (facts about Hearthstone Battlegrounds itself — rules, the current season, every patch) up to date with the player — record a patch or hotfix, switch to a new season (freeze the old season's state, then rewrite the current one), note an announced but not yet released change, fix a wrong fact, refresh the minion pool snapshot, bring a folder made by an older hsbg up to date. Use when the player brings patch notes ("パッチが来た", "これを knowledge に記録して"), says a new season started, pastes an announcement, says a recorded fact is wrong, or asks to bring the knowledge folder up to date after updating hsbg ("knowledge を新しい形に合わせて").
+description: Keep the player's knowledge folder (facts about Hearthstone Battlegrounds itself — rules, the current season, every patch) up to date with the player — register the current season's start in the season table, record a patch or hotfix, switch to a new season (freeze the old season's state, then rewrite the current one), note an announced but not yet released change, fix a wrong fact, refresh the minion pool snapshot, bring a folder made by an older hsbg up to date. Use when the player brings patch notes ("パッチが来た", "これを knowledge に記録して"), asks to register a season ("今のシーズンを登録して"), says a new season started, pastes an announcement, says a recorded fact is wrong, or asks to bring the knowledge folder up to date after updating hsbg ("knowledge を新しい形に合わせて").
 ---
 
 # HSBG knowledge
@@ -33,7 +33,9 @@ every change:
 - `season/current.md` — the season **now**. Header: `最終更新` (the newest patch it reflects),
   `シーズン`, `開始日 / 開始パッチ`.
 - `season/seasons.md` — the season table: id, name, start (time and patch), end, main mechanics,
-  archive file. The analysis finds a game's season here.
+  archive file. The analysis finds a game's season here, and the dashboard's season filter reads the
+  columns `ID`, `名前`, `開始` and `終了`: keep these headers and write times as
+  `YYYY-MM-DD HH:MM JST` (notes such as `頃（推定）` may follow).
 - `season/archive/<season id>.md` — the frozen state of a finished season (a copy of its last
   `current.md`). Never edited afterwards except to fix an error (a `fix:` line).
 - `season/pool/` — minion pool snapshots made by `tools/pool.py` (never edited by hand).
@@ -56,11 +58,34 @@ card data (`CardDefs`, through `tools/pool.py`), then other web pages (URL and d
 data and the notes disagree, the notes win and the difference is written down. Do not write current
 season facts from your own training knowledge: recent seasons are usually beyond it.
 
+## Register a season (only its period)
+
+The smallest useful entry: one row in `season/seasons.md`, without recording a patch or writing
+`season/current.md`. It makes the dashboard's season filter work and lets analyses keep seasons
+apart. Do it when the player asks ("今のシーズンを登録して"), also for a past season.
+
+1. If the folder or `season/seasons.md` is missing, create it (`hsbg init --knowledge .` without a
+   knowledge folder, else `hsbg init .`; both keep existing files). If the current season already has
+   a row, show it and stop. If the latest row is an older season and `season/current.md` describes
+   it, this is "Switch to a new season" instead.
+2. Find the season's id (the official number), name and start (the season-start patch and when it
+   went live) from an official source: the page the player gives, or Blizzard's own patch notes on
+   the web. Never from memory. If you cannot find it, ask the player for the start date. Convert the
+   time to the player's time zone; a date without a time is enough (write `YYYY-MM-DD 00:00 JST` with
+   `頃（時刻は要確認）`).
+3. Show the player the row and the source, and write it after they agree: `終了` empty for the running
+   season (for a past one, the start of the season after it), `主な仕組み` only if the source says it,
+   `記録` empty until there is a `current.md` or an archive for it.
+4. `CHANGELOG.md`: `season: <id> を年表に登録（<source>）（season/seasons.md）`.
+5. Tell the player that the season can now be chosen in the dashboard, and that pasting the patch
+   notes later ("これを knowledge に記録して") adds the season's mechanics.
+
 ## Bring a folder from an older hsbg up to date
 
 Folders made before hsbg 0.8.0 have no season table, and their patch files have no `シーズン` /
 `区切り`. The analyses still work (a patch without `区切り` counts as `調整`), but then every
-bug-fix-only patch splits the period, and a season switch has no row for the old season. This step
+bug-fix-only patch splits the period, and a season switch has no row for the old season. (A folder
+without `season/current.md` has nothing to bring up to date: use "Register a season".) This step
 describes only the season the folder already holds, so it needs no new notes and can be done at any
 time. Do it when the player asks ("knowledge を新しい形に合わせて"), and also at the start of
 "Record a patch" or "Switch to a new season" when `season/seasons.md` has no row for the season in
@@ -124,7 +149,8 @@ until then, and its end time is the new patch's `適用日時`. Steps, in this o
    season table before it can be closed.
 1. **Record the start patch** as in "Record a patch" steps 1–2, with `種類: シーズン開始`,
    `区切り: シーズン開始` and the new season id. Do not touch `season/current.md` yet.
-2. **Freeze the old season.** Copy `season/current.md` as it is to
+2. **Freeze the old season** (skip it when there is no `season/current.md`, i.e. the old season was
+   only registered in the table). Copy `season/current.md` as it is to
    `season/archive/<old season id>.md`, then add at its top: that it is frozen, the period
    (`開始` from its header, `終了` = the new patch's `適用日時`), the last patch it reflects and the
    date it was frozen. Change nothing else in the copy. `CHANGELOG.md`:

@@ -28,6 +28,10 @@ class LogFilter:
     # Added 2026-10-10: in 36.6.3 the starting-MMR band moved results more than patches did.
     min_mmr: int | None = None
     max_mmr: int | None = None
+    # A season's period (hsbg.seasons), on top of since / until. The end is exclusive: it is the
+    # moment the next season starts.
+    season_start: datetime | None = None
+    season_end: datetime | None = None
 
 
 def _ts_like(series: pd.Series, value: datetime) -> pd.Timestamp:
@@ -51,6 +55,10 @@ def apply_filter(tables: Tables, flt: LogFilter | None) -> Tables:
         mask &= g["started_at"] >= _ts_like(g["started_at"], flt.since)
     if flt.until is not None:
         mask &= g["started_at"] <= _ts_like(g["started_at"], flt.until)
+    if flt.season_start is not None:
+        mask &= g["started_at"] >= _ts_like(g["started_at"], flt.season_start)
+    if flt.season_end is not None:
+        mask &= g["started_at"] < _ts_like(g["started_at"], flt.season_end)
     if flt.heroes:
         mask &= g["hero_base_card_id"].isin(flt.heroes)
     mmr = pd.to_numeric(g["mmr_before"], errors="coerce")

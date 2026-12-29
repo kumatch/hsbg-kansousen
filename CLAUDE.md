@@ -24,6 +24,7 @@ hsbg/
 ├── loader, normalize, metrics, charts, report, summarize, markdown（stats）, cache, cli
 ├── cards（HDT の CardDefs からカード名とスキン → 元ヒーロー）, labels（種族・キーワード等の日本語）, powerlog
 ├── config（フォルダと言語: CLI > 環境変数 > ワークスペースの hsbg.toml > 既定）
+├── seasons（知識庫の season/seasons.md からシーズンの期間。ダッシュボードの絞り込みに使う）
 ├── lens（レンズのコードが使う公開 API）, lenses（ワークスペースの lenses/ の発見・実行）
 ├── game-log.schema.json（hsbg-kifu のリポジトリの schema/ のコピー）
 ├── dashboard/（app, data, filters, components, views/）

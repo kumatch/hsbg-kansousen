@@ -6,7 +6,8 @@ import os
 import shutil
 import time
 import uuid
-from datetime import date, datetime, timedelta
+from dataclasses import replace
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
 import pytest
@@ -14,7 +15,8 @@ from conftest import FIXTURES
 from streamlit.testing.v1 import AppTest
 
 from hsbg import cache, metrics, normalize, report
-from hsbg.dashboard.filters import FilterState, date_range, to_log_filter
+from hsbg.dashboard.filters import FilterState, date_range, period_text, to_log_filter
+from hsbg.seasons import Season
 
 APP = Path(__file__).resolve().parents[1] / "hsbg" / "dashboard" / "app.py"
 
@@ -33,6 +35,102 @@ def test_date_range_presets() -> None:
 def test_to_log_filter_carries_heroes_and_incomplete() -> None:
     f = to_log_filter(FilterState("All time", heroes=("BG36_HERO_002",), include_incomplete=True))
     assert f.heroes == {"BG36_HERO_002"} and f.include_incomplete and f.since is None
+
+
+JST = timezone(timedelta(hours=9))
+OLD = Season("S1", "Old", datetime(2026, 1, 1, tzinfo=JST), datetime(2026, 1, 10, 11, tzinfo=JST))
+
+
+def test_last_days_of_a_finished_season_count_back_from_its_end() -> None:
+    today = date(2026, 9, 25)
+    assert date_range(FilterState("Last 7 days", season=OLD), today) == (datetime(2026, 1, 4), None)
+    running = replace(OLD, end=None)
+    since, _ = date_range(FilterState("Last 7 days", season=running), today)
+    assert since == datetime(2026, 9, 19)
+    # "today" is never moved
+    assert date_range(FilterState("Today", season=OLD), today)[0] == datetime(2026, 9, 25)
+
+
+def test_season_and_dates_are_both_applied(tables) -> None:
+    def ids(state: FilterState) -> set[str]:
+        return set(metrics.apply_filter(tables, to_log_filter(state)).games["game_id"])
+
+    everything = ids(FilterState())
+    new = Season("S2", "New", OLD.end)
+    old_ids, new_ids = ids(FilterState(season=OLD)), ids(FilterState(season=new))
+    assert old_ids and new_ids and not old_ids & new_ids and old_ids | new_ids == everything
+    day = date(2026, 1, 10)
+    assert ids(FilterState("Custom", day, day, season=OLD)) == old_ids
+    assert ids(FilterState("Custom", date(2026, 1, 2), date(2026, 1, 9), season=OLD)) == set()
+
+
+def test_season_end_is_exclusive(tables) -> None:
+    first = tables.games["started_at"].min().to_pydatetime()
+    before = metrics.apply_filter(tables, metrics.LogFilter(season_end=first))
+    after = metrics.apply_filter(tables, metrics.LogFilter(season_start=first))
+    assert before.games.empty and len(after.games) == 5
+
+
+def test_period_text() -> None:
+    assert period_text(FilterState()) is None
+    text = period_text(FilterState("Custom", date(2026, 1, 2), date(2026, 1, 9), season=OLD))
+    assert text == "S1: 2026-01-01 00:00 〜 2026-01-10 11:00 / 日付: 2026-01-02 〜 2026-01-09"
+
+
+def test_app_season_select(tmp_path: Path, monkeypatch) -> None:
+    (tmp_path / "season").mkdir()
+    (tmp_path / "season" / "seasons.md").write_text(
+        "| ID | 名前 | 開始 | 終了 |\n|---|---|---|---|\n"
+        "| S1 | Old | 2026-01-01 00:00 JST | 2026-01-10 11:00 JST 頃 |\n"
+        "| S2 | New | 2026-01-10 11:00 JST 頃 |  |\n"
+        "| S3 | Bad | 未定 |  |\n",
+        "utf-8",
+    )
+    monkeypatch.setenv("HSBG_LOGS", str(FIXTURES))
+    monkeypatch.setenv("HSBG_KNOWLEDGE", str(tmp_path))
+    at = AppTest.from_file(str(APP), default_timeout=60)
+    at.run()
+    assert not at.exception, [str(e) for e in at.exception]
+    select = at.sidebar.selectbox(key="f_season")
+    assert select.options == ["すべてのシーズン", "今シーズン（S2 New）", "S1 Old"]
+    assert at.metric[0].value == "5"
+    assert any("S3" in c.value for c in at.sidebar.caption)
+
+    counts = {}
+    for value in ("current", "S1"):
+        at.sidebar.selectbox(key="f_season").set_value(value).run()
+        assert not at.exception, [str(e) for e in at.exception]
+        counts[value] = int(at.metric[0].value)
+    assert counts["current"] + counts["S1"] == 5 and all(counts.values())
+
+    # a date range inside the past season, starting from the season's own period
+    at.sidebar.selectbox(key="f_preset").set_value("Custom").run()
+    assert at.sidebar.date_input(key="f_from_S1").value == date(2026, 1, 1)
+    assert at.sidebar.date_input(key="f_to_S1").value == date(2026, 1, 10)
+    assert int(at.metric[0].value) == counts["S1"]
+    at.sidebar.date_input(key="f_to_S1").set_value(date(2026, 1, 9)).run()
+    assert not at.exception and not at.metric  # no games before 1/10
+
+
+def test_app_tells_how_to_register_a_season(tmp_path: Path, monkeypatch) -> None:
+    monkeypatch.setenv("HSBG_LOGS", str(FIXTURES))
+    monkeypatch.setenv("HSBG_KNOWLEDGE", str(tmp_path))  # no season table
+    at = AppTest.from_file(str(APP), default_timeout=60)
+    at.run()
+    assert not at.exception, [str(e) for e in at.exception]
+    assert at.sidebar.selectbox[0].label == "期間"
+    assert "登録して" in at.sidebar.code[0].value
+
+    # only a finished season: it can be chosen, and the missing current one is pointed out
+    (tmp_path / "season").mkdir()
+    (tmp_path / "season" / "seasons.md").write_text(
+        "| ID | 名前 | 開始 | 終了 |\n|---|---|---|---|\n| S1 | Old | 2026-01-01 | 2026-01-11 |\n",
+        "utf-8",
+    )
+    at.run()
+    assert not at.exception, [str(e) for e in at.exception]
+    assert at.sidebar.selectbox(key="f_season").options == ["すべてのシーズン", "S1 Old"]
+    assert "切り替えて" in at.sidebar.code[0].value
 
 
 def test_dashboard_kpis_equal_report_kpis(tables) -> None:
