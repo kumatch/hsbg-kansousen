@@ -14,6 +14,21 @@ Hearthstone Battlegrounds（BG）の自分のゲームを、AI エージェン�
 - ログは読むだけで書き換えません。外部へは何も送りません（ダッシュボードは 127.0.0.1 だけで開きます）
 - 非公式のファンメイドツールです。Blizzard Entertainment、HearthSim とは関係ありません
 
+## 利用イメージ
+
+ローカルのダッシュボードの画面です。画像はクリックで大きく表示できます（ほかのページは「[ダッシュボード: 普段の振り返りに](#ダッシュボード-普段の振り返りに)」）。
+
+<table>
+  <tr>
+    <th>概要: 指標と、MMR・順位の推移</th>
+    <th>ゲーム詳細: ターンごとの盤面や手札</th>
+  </tr>
+  <tr>
+    <td valign="top"><a href="assets/hsbg-kansousen-dashboard-1.png"><img src="assets/hsbg-kansousen-dashboard-1.png" width="400" alt="ダッシュボードの概要ページ。ゲーム数・平均順位・Top 4 率などの指標と、ゲームごとの MMR、順位と移動平均のグラフ"></a></td>
+    <td valign="top"><a href="assets/hsbg-kansousen-dashboard-2.png"><img src="assets/hsbg-kansousen-dashboard-2.png" width="400" alt="ダッシュボードのゲーム詳細ページ。選んだターンの指標、自分と相手の盤面のミニオン、手札、全ターンの表"></a></td>
+  </tr>
+</table>
+
 ## しくみ
 
 ```
