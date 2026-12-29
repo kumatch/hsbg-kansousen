@@ -82,6 +82,7 @@ hsbg の更新は、どちらの場合も「hsbg を更新して」と頼みま�
 
 | hsbg | すべての項目を読めるログ | 対応する記録アプリ |
 |---|---|---|
+| [0.9.0](https://github.com/kumatch/hsbg-kansousen/releases/tag/v0.9.0) | schema 1.12.0 まで | hsbg-kifu [0.5.0](https://github.com/kumatch/hsbg-kifu/releases/tag/v0.5.0) まで（ログの読み込みは 0.7.0 と同じ。ダッシュボードをシーズンで絞れるように） |
 | [0.8.0](https://github.com/kumatch/hsbg-kansousen/releases/tag/v0.8.0) | schema 1.12.0 まで | hsbg-kifu [0.5.0](https://github.com/kumatch/hsbg-kifu/releases/tag/v0.5.0) まで（ログの読み込みは 0.7.0 と同じ。シーズンの切り替えに備えた知識庫とスキル hsbg-knowledge） |
 | [0.7.0](https://github.com/kumatch/hsbg-kansousen/releases/tag/v0.7.0) | schema 1.12.0 まで | hsbg-kifu [0.5.0](https://github.com/kumatch/hsbg-kifu/releases/tag/v0.5.0) まで（持っているヒーローパワー、時渡り） |
 | [0.6.0](https://github.com/kumatch/hsbg-kansousen/releases/tag/v0.6.0) | schema 1.11.0 まで | hsbg-kifu [0.4.0](https://github.com/kumatch/hsbg-kifu/releases/tag/v0.4.0) まで（ログの読み込みは 0.5.0 と同じ。Claude デスクトップアプリから始められるように） |
