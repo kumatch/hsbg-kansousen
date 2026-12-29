@@ -3,6 +3,7 @@ and the 500-game performance budget."""
 
 import json
 import os
+import re
 import shutil
 import time
 import uuid
@@ -13,8 +14,10 @@ from pathlib import Path
 import pytest
 from conftest import FIXTURES
 from streamlit.testing.v1 import AppTest
+from typer.testing import CliRunner
 
 from hsbg import cache, metrics, normalize, report
+from hsbg.cli import app as cli_app
 from hsbg.dashboard.filters import FilterState, date_range, period_text, to_log_filter
 from hsbg.seasons import Season
 
@@ -131,6 +134,54 @@ def test_app_tells_how_to_register_a_season(tmp_path: Path, monkeypatch) -> None
     assert not at.exception, [str(e) for e in at.exception]
     assert at.sidebar.selectbox(key="f_season").options == ["すべてのシーズン", "S1 Old"]
     assert "切り替えて" in at.sidebar.code[0].value
+
+
+def _write_season_logs(root: Path) -> None:
+    """3 games with set 36, then 3 with set 37 a day later."""
+    source = json.loads(sorted(FIXTURES.glob("20260110-122609_*.json"))[0].read_text("utf-8"))
+    for i in range(6):
+        text = re.sub(r'"BG\d+_', '"BG36_' if i < 3 else '"BG37_', json.dumps(source))
+        g = json.loads(text)
+        g["game"]["game_id"] = str(uuid.uuid4())
+        g["game"]["started_at"] = f"2026-03-0{1 if i < 3 else 2}T1{i}:00:00+09:00"
+        (root / f"{i}.json").write_text(json.dumps(g), "utf-8")
+
+
+@pytest.mark.parametrize(
+    ("rows", "title", "request_text"),
+    [
+        ("", "シーズンで絞るには", "BG37"),
+        ("| S1 | 2026-01-01 JST |\n", "新しいシーズンが始まっていませんか", "切り替えて"),
+        (
+            "| S1 | 2026-01-01 JST |\n| S2 | 2026-03-02 14:30 JST |\n",
+            "S2 の開始日時を確かめてください",
+            "S2 の開始日時",
+        ),
+        ("| S1 | 2026-01-01 JST |\n| S2 | 2026-03-02 02:00 JST |\n", None, None),
+    ],
+)
+def test_app_checks_the_season_table_against_the_logs(
+    tmp_path: Path, monkeypatch, rows: str, title: str | None, request_text: str | None
+) -> None:
+    logs = tmp_path / "logs"
+    logs.mkdir()
+    _write_season_logs(logs)
+    (tmp_path / "season").mkdir()
+    (tmp_path / "season" / "seasons.md").write_text("| ID | 開始 |\n|---|---|\n" + rows, "utf-8")
+    monkeypatch.setenv("HSBG_LOGS", str(logs))
+    monkeypatch.setenv("HSBG_KNOWLEDGE", str(tmp_path))
+    at = AppTest.from_file(str(APP), default_timeout=60)
+    at.run()
+    assert not at.exception, [str(e) for e in at.exception]
+    assert [e.label for e in at.sidebar.expander] == ([title] if title else [])
+    if request_text:
+        assert request_text in at.sidebar.code[0].value
+        assert "2026-03-02 13:00" in at.sidebar.code[0].value
+
+    result = CliRunner().invoke(cli_app, ["validate", "--dir", str(logs)])
+    assert result.exit_code == 0, result.output
+    assert ("CHECK" in result.output) == bool(rows and title)
+    assert ("hint:" in result.output) == (not rows)
 
 
 def test_dashboard_kpis_equal_report_kpis(tables) -> None:

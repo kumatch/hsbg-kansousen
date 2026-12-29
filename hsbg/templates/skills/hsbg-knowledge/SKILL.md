@@ -70,14 +70,20 @@ apart. Do it when the player asks ("今のシーズンを登録して"), also fo
    it, this is "Switch to a new season" instead.
 2. Find the season's id (the official number), name and start (the season-start patch and when it
    went live) from an official source: the page the player gives, or Blizzard's own patch notes on
-   the web. Never from memory. If you cannot find it, ask the player for the start date. Convert the
+   the web. Never from memory. If you cannot find it, ask the player for the start date.
+   `hsbg validate` lists where a higher card set number (`BG37_...`) first appears in the player's
+   games: a new season usually starts between the last game without it and the first with it. Use
+   it to check the date you found, not instead of a source. Convert the
    time to the player's time zone; a date without a time is enough (write `YYYY-MM-DD 00:00 JST` with
    `頃（時刻は要確認）`).
 3. Show the player the row and the source, and write it after they agree: `終了` empty for the running
    season (for a past one, the start of the season after it), `主な仕組み` only if the source says it,
    `記録` empty until there is a `current.md` or an archive for it.
 4. `CHANGELOG.md`: `season: <id> を年表に登録（<source>）（season/seasons.md）`.
-5. Tell the player that the season can now be chosen in the dashboard, and that pasting the patch
+5. Run `hsbg validate` again. A `CHECK` line means the table and the logs disagree: look at the start
+   once more. A set can also grow in the middle of a season; when the source confirms the table,
+   keep it and say so.
+6. Tell the player that the season can now be chosen in the dashboard, and that pasting the patch
    notes later ("これを knowledge に記録して") adds the season's mechanics.
 
 ## Bring a folder from an older hsbg up to date
@@ -160,7 +166,8 @@ until then, and its end time is the new patch's `適用日時`. Steps, in this o
    notes or the card data show it still holds, with a new `確認:`; mechanics the notes remove are not
    carried over (they stay in the archive). Say in the header what is not known yet (`要確認`).
 4. **Season table.** In `season/seasons.md`, fill the old row's `終了` and archive link, and add the
-   new row (id, name, start time and patch, main mechanics).
+   new row (id, name, start time and patch, main mechanics). Then run `hsbg validate`; for a
+   `CHECK` line see "Register a season" step 5.
 5. **Other files.** `basics/`: mark the assumptions and glossary entries the new season may change
    `要再確認（<version>）`, and note `<season id> まで` on terms for mechanics that left. The pool
    snapshot as in "Record a patch" step 3 (it is the new season's first snapshot). Update the table

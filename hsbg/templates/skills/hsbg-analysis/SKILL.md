@@ -61,6 +61,12 @@ Record it as the second line of the saved file:
   for a game of a finished season use `season/archive/<id>.md` and that season's `patches/`, never
   `current.md`. If the archive is missing, say that the season's facts are not available instead of
   using the current ones. A fact recorded for another season is never evidence for this one.
+  Before relying on the table, run `hsbg validate`: a `CHECK` line under "seasons in the season
+  table" means a new card set shows up in the logs where the table has no season start (a new season
+  not registered yet, or a start that is off). Then do not compare or pool the games on the two sides
+  of that point, do not use `current.md` for games after it without saying so, and tell the player
+  in one line what to ask (「新しいシーズンが始まった。knowledge を切り替えて」, or to check that
+  season's start). It is a hint: a set can also grow within a season.
 - **How strongly a patch separates games** is its `区切り`: `シーズン開始` (do not compare the games
   before and after it), `調整` (split the period at it and re-check what it touched), `バグ修正のみ`
   (no split; mention it in one line). A patch file without `区切り` (an older folder) counts as `調整`.

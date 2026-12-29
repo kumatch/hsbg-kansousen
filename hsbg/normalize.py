@@ -3,6 +3,8 @@
 
 from __future__ import annotations
 
+import json
+import re
 from dataclasses import dataclass
 from datetime import datetime
 from typing import Any
@@ -106,6 +108,7 @@ GAME_COLUMNS = [
     "plugin_version",
     "hero_choices",
     "hero_rerolled",
+    "card_set",
 ]
 TURN_COLUMNS = [
     "game_id",
@@ -272,6 +275,15 @@ def _ts(value: str | None) -> pd.Timestamp | None:
     return pd.Timestamp(datetime.fromisoformat(value))
 
 
+_CARD_SET_RE = re.compile(r'"BG(\d+)_')
+
+
+def card_set(log: dict[str, Any]) -> int | None:
+    """The newest card set number among the card ids of a game (`BG36_...` -> 36)."""
+    numbers = set(_CARD_SET_RE.findall(json.dumps(log)))
+    return max(map(int, numbers), default=None)
+
+
 def _actions(turn: dict[str, Any]) -> dict[str, Any]:
     return turn.get("actions") or {}
 
@@ -420,6 +432,7 @@ def normalize(logs: list[dict[str, Any]], names: CardNames | None = None) -> Tab
                     str(c.get("card_id")) for c in (p.get("hero_choices") or [])
                 ),
                 "hero_rerolled": p.get("hero_choices_before_reroll") is not None,
+                "card_set": card_set(log),
             }
         )
         for t in log.get("turns") or []:

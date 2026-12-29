@@ -72,6 +72,16 @@ def apply_filter(tables: Tables, flt: LogFilter | None) -> Tables:
     return tables.subset(selected["game_id"])
 
 
+def card_sets(tables: Tables) -> list[tuple[datetime, int]]:
+    """(start, newest card set number) of each complete game, for hsbg.seasons.check. Incomplete
+    games may end before a card of the newest set shows up."""
+    g = tables.games
+    g = g[(g["status"] == "complete") & g["card_set"].notna() & g["started_at"].notna()]
+    return [
+        (t.to_pydatetime(), int(n)) for t, n in zip(g["started_at"], g["card_set"], strict=True)
+    ]
+
+
 # ---------------------------------------------------------------- overview
 
 

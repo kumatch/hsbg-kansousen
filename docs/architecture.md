@@ -99,7 +99,7 @@ hsbg/
 ├── metrics.py     # 順位分布、ヒーロー別成績、ティア到達、戦闘勝率、HP 推移、種族、神祇、序盤の特徴量 など
 ├── charts.py      # plotly の図（表示層はここだけを呼ぶ）
 ├── markdown.py    # hsbg stats の Markdown
-├── seasons.py     # 知識庫の年表 season/seasons.md からシーズンの期間
+├── seasons.py     # 知識庫の年表 season/seasons.md からシーズンの期間。ログのカードセット番号との突き合わせ
 ├── summarize.py   # 1 ゲームの Markdown 要約
 ├── report.py      # 静的 HTML レポート
 ├── cache.py       # 正規化テーブルの parquet キャッシュ（ログが多いとき）

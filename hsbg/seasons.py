@@ -143,3 +143,81 @@ def current(seasons: list[Season], now: datetime | None = None) -> Season | None
         if s.start <= now and (s.end is None or now < s.end):
             return s
     return None
+
+
+# ---------------------------------------------------------------- check against the logs
+#
+# Card ids carry the number of the set they came with (`BG36_...`), and a new season brings cards of
+# a higher one. So a rise in the newest number seen per game shows about when a season started. Only
+# the rise is used: which number belongs to which season is not written down anywhere in hsbg. It is
+# a hint about the table, never a reason to move games to another season.
+
+
+@dataclass(frozen=True)
+class SetChange:
+    number: int  # the new, higher card set number
+    before: datetime  # start of the last game without it
+    first: datetime  # start of the first game with it
+
+
+@dataclass(frozen=True)
+class Mismatch:
+    """`missing`: a new set appeared in the newest season of the table (a new season not registered
+    yet?). `early` / `late`: `season` starts before / after the change it seems to belong to, and
+    `games` games lie between the two."""
+
+    kind: str
+    season: Season
+    change: SetChange
+    games: int = 0
+
+
+def set_changes(games: list[tuple[datetime, int]]) -> list[SetChange]:
+    """Where the newest card set number rises, from (start, number) of each complete game. A rise
+    counts once two games in a row have it."""
+    ordered = sorted((t if t.tzinfo else t.astimezone(), n) for t, n in games)
+    changes: list[SetChange] = []
+    if not ordered:
+        return changes
+    top = ordered[0][1]
+    for (before, _), (first, number), (_, following) in zip(
+        ordered, ordered[1:], ordered[2:], strict=False
+    ):
+        if min(number, following) > top:
+            top = min(number, following)
+            changes.append(SetChange(top, before, first))
+    return changes
+
+
+def check(seasons: list[Season], games: list[tuple[datetime, int]]) -> list[Mismatch]:
+    """Where the season table and the card sets in the logs disagree."""
+    if not seasons or not games:
+        return []
+    times = sorted(t if t.tzinfo else t.astimezone() for t, _ in games)
+    changes = set_changes(games)
+
+    def fits(season: Season, change: SetChange) -> bool:
+        return change.before < season.start <= change.first
+
+    # season starts the logs say nothing against: at a change, or before the first game
+    settled = {s.id for s in seasons if s.start <= times[0] or any(fits(s, c) for c in changes)}
+    found: list[Mismatch] = []
+    for change in changes:
+        if any(fits(s, change) for s in seasons):
+            continue
+        earlier = [s for s in seasons if s.start <= change.before]
+        later = [s for s in seasons if s.start > change.first]
+        options = []
+        if earlier and earlier[-1].id not in settled:
+            between = sum(earlier[-1].start <= t <= change.before for t in times)
+            options.append(Mismatch("early", earlier[-1], change, between))
+        if later and later[0].id not in settled:
+            between = sum(change.first <= t < later[0].start for t in times)
+            options.append(Mismatch("late", later[0], change, between))
+        if options:
+            best = min(options, key=lambda m: m.games)
+            settled.add(best.season.id)
+            found.append(best)
+        elif earlier and not later:
+            found.append(Mismatch("missing", earlier[-1], change))
+    return found

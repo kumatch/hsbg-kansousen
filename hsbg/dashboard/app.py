@@ -8,7 +8,7 @@ from pathlib import Path
 
 import streamlit as st
 
-from hsbg import cards, config, loader, seasons
+from hsbg import cards, config, loader, metrics, seasons
 from hsbg.dashboard import data
 from hsbg.dashboard.filters import PRESETS, FilterState, period_text
 from hsbg.dashboard.views import (
@@ -36,11 +36,42 @@ REGISTER_SEASON = "今の BG のシーズンを knowledge の年表（season/sea
 SWITCH_SEASON = "BG の新しいシーズンが始まった。knowledge を切り替えて"
 
 
+def _seen(change: seasons.SetChange) -> str:
+    return (
+        f"新しいカードセット（BG{change.number}）が最初に出たのは {change.first:%Y-%m-%d %H:%M} の"
+        f"ゲーム、その前のゲームは {change.before:%Y-%m-%d %H:%M}"
+    )
+
+
+def _season_check(mismatch: seasons.Mismatch) -> None:
+    """A quiet note: the logs suggest the season table is behind or off. Games are not moved."""
+    season, seen = mismatch.season, _seen(mismatch.change)
+    if mismatch.kind == "missing":
+        title = "新しいシーズンが始まっていませんか"
+        text = f"{seen}ですが、年表には {season.id} より後のシーズンがありません。"
+        request = f"{SWITCH_SEASON}。{seen}"
+    else:
+        title = f"{season.id} の開始日時を確かめてください"
+        text = (
+            f"{seen}ですが、年表の {season.id} の開始は {season.start:%Y-%m-%d %H:%M} です。"
+            f"間の {mismatch.games} ゲームが違うシーズンに入っているかもしれません。"
+        )
+        request = (
+            f"knowledge の年表（season/seasons.md）の {season.id} の開始日時を確かめて、"
+            f"違っていれば直して。{seen}"
+        )
+    with st.expander(title):
+        st.caption(text + "ワークスペースの Claude Code に、次のように頼めます。")
+        st.code(request, language=None, wrap_lines=True)
+
+
 def _root() -> Path:
     return Path(os.environ.get("HSBG_LOGS") or loader.default_log_dir())
 
 
-def _season_select(table: list[seasons.Season]) -> seasons.Season | None:
+def _season_select(
+    table: list[seasons.Season], card_sets: list[tuple[datetime, int]]
+) -> seasons.Season | None:
     now = datetime.now().astimezone()
     started = [s for s in reversed(table) if s.start <= now]
     if not started:
@@ -49,7 +80,9 @@ def _season_select(table: list[seasons.Season]) -> seasons.Season | None:
                 "知識庫の年表にシーズンの開始日時を登録すると、ここで選べるようになります。"
                 "ワークスペースで Claude Code を開いて、次のように頼んでください。"
             )
-            st.code(REGISTER_SEASON, language=None, wrap_lines=True)
+            changes = seasons.set_changes(card_sets)
+            hint = f"。{_seen(changes[-1])}" if changes else ""
+            st.code(REGISTER_SEASON + hint, language=None, wrap_lines=True)
         return None
     choices: dict[str, seasons.Season | None] = {ALL_SEASONS: None}
     labels = {ALL_SEASONS: "すべてのシーズン"}
@@ -71,17 +104,24 @@ def _season_select(table: list[seasons.Season]) -> seasons.Season | None:
         help="知識庫の年表（season/seasons.md）から読みます。新しいシーズンが始まったら、"
         f"ワークスペースの Claude Code に「{SWITCH_SEASON}」と頼んでください。",
     )
-    if current is None:
+    mismatches = seasons.check(table, card_sets)
+    for m in mismatches:
+        _season_check(m)
+    if current is None and not any(m.kind == "missing" for m in mismatches):
         with st.expander("今のシーズンが年表にありません"):
             st.caption("ワークスペースで Claude Code を開いて、次のように頼んでください。")
             st.code(SWITCH_SEASON, language=None, wrap_lines=True)
     return choices[picked]
 
 
-def _sidebar(hero_options: dict[str, str], season_table: list[seasons.Season]) -> FilterState:
+def _sidebar(
+    hero_options: dict[str, str],
+    season_table: list[seasons.Season],
+    card_sets: list[tuple[datetime, int]],
+) -> FilterState:
     with st.sidebar:
         st.markdown("### フィルタ")
-        season = _season_select(season_table)
+        season = _season_select(season_table, card_sets)
         preset = st.selectbox(
             "期間",
             PRESETS,
@@ -136,7 +176,7 @@ def main() -> None:
         .to_dict()
     )
     season_table, season_warnings = seasons.load(config.load().knowledge_dir)
-    state = _sidebar(hero_options, season_table)
+    state = _sidebar(hero_options, season_table, metrics.card_sets(base.tables))
     ctx = data.load_context(root, state)
     st.session_state["ctx"] = ctx
 

@@ -96,3 +96,9 @@ def test_gold_gained_from_1_6_log(tables: Tables) -> None:
     for i, turn in enumerate(log["turns"]):
         if turn.get("actions"):
             assert got.loc[turn["turn"]] == i % 3
+
+
+def test_card_set_is_the_newest_set_number_in_the_game() -> None:
+    log = {"a": [{"card_id": "BG9_001"}, {"card_id": "BG36_MagicItem_390"}], "b": "BGS_004"}
+    assert normalize.card_set(log) == 36
+    assert normalize.card_set({"card_id": "BGS_004", "note": "see BG99_1"}) is None

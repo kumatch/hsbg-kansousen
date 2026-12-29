@@ -23,6 +23,7 @@ from . import (
     normalize,
     powerlog,
     report,
+    seasons,
     summarize,
 )
 from .normalize import Tables
@@ -118,7 +119,40 @@ def validate(log_dir: LogDir = None) -> None:
         typer.echo(f"logs with notes: {len(with_notes)}")
         for g in with_notes[:20]:
             typer.echo(f"  {Path(g['_path']).name}: {'; '.join(g['notes'])[:160]}")
+    _season_check(result.logs)
     raise typer.Exit(code=1 if result.warnings else 0)
+
+
+def _season_check(logs: list[dict]) -> None:
+    """The season table of the knowledge folder against the card sets seen in the logs."""
+    table, warnings = seasons.load(config.load().knowledge_dir)
+    games = [
+        (datetime.fromisoformat(g["game"]["started_at"]), number)
+        for g in logs
+        if g["status"] == "complete" and (number := normalize.card_set(g)) is not None
+    ]
+    ids = ", ".join(s.id for s in table) or "none (ask Claude Code: 今のシーズンを登録して)"
+    typer.echo(f"seasons in the season table: {ids}")
+    for w in warnings:
+        typer.echo(f"  UNREADABLE {w}")
+    if not table:
+        for c in seasons.set_changes(games):
+            typer.echo(
+                f"  hint: card set BG{c.number} first seen in the game of {c.first:%Y-%m-%d %H:%M}"
+                f" (last game without it: {c.before:%Y-%m-%d %H:%M})"
+            )
+    for m in seasons.check(table, games):
+        c = m.change
+        what = (
+            f"no season registered after {m.season.id}; a new one may have started"
+            if m.kind == "missing"
+            else f"{m.season.id} starts {m.season.start:%Y-%m-%d %H:%M %z} in the table"
+            f" ({m.games} games in between)"
+        )
+        typer.echo(
+            f"  CHECK card set BG{c.number} first seen in the game of {c.first:%Y-%m-%d %H:%M}"
+            f" (last game without it: {c.before:%Y-%m-%d %H:%M}), but {what}"
+        )
 
 
 @app.command("report")
